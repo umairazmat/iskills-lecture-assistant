@@ -1,0 +1,27 @@
+{
+  "name": "iskills-lecture-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dependency-free Manifest V3 lecture audio recorder",
+  "author": {
+    "name": "Umair Azmat",
+    "url": "https://github.com/umairazmat"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/umairazmat/iskills-lecture-assistant.git"
+  },
+  "bugs": {
+    "url": "https://github.com/umairazmat/iskills-lecture-assistant/issues"
+  },
+  "homepage": "https://github.com/umairazmat/iskills-lecture-assistant#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "check": "node --check background.js && node --check offscreen.js && node --check popup.js",
+    "test:browser": "node tests/browser-smoke.cjs"
+  }
+}
