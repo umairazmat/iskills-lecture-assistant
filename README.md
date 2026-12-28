@@ -1,92 +1,185 @@
 # iSkills Lecture Assistant
 
-A lightweight Chrome extension for recording lecture audio from the current tab. Built with Manifest V3, HTML, CSS, and vanilla JavaScript. No build step, runtime dependencies, servers, or API keys.
+[![CI](https://github.com/umairazmat/iskills-lecture-assistant/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/umairazmat/iskills-lecture-assistant/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-216b4c.svg)](LICENSE)
 
-## Install and test in Chrome
+Capture lecture audio from the current browser tab, keep listening, and save a local recording. A lightweight Chrome extension built with Manifest V3, HTML, CSS, and vanilla JavaScript.
 
-1. Open **Google Chrome 116 or newer** on your computer.
-2. Visit **chrome://extensions**.
-3. Turn on **Developer mode** in the top right.
-4. Click **Load unpacked**.
-5. Select the repository folder containing `manifest.json` directly.
-6. Open a test video on an ordinary HTTPS website, such as an accessible iSkills lecture or a video you have permission to record. Log in normally if required. Press Play and verify you can hear it. For the first check, choose spoken content with no background music.
-7. Click Chrome's extensions puzzle icon, optionally pin **iSkills Lecture Assistant**, then click the extension. Click **Start Lecture Capture**. Opening the popup alone never starts recording.
-8. Check that the green **Recording** indicator appears, the elapsed time advances, and the lecture remains audible without an echo. Close the popup, let the lecture play for 10–20 seconds, and reopen it. The same recording and timer should still be active. The toolbar badge shows **REC** throughout recording.
-9. Click **Stop Recording**. Check that the completed duration, file size, filename, and audio preview appear. Press Play in the preview and listen to the beginning and end of the recording. Pause the source lecture while listening to the preview to avoid overlapping sound.
-10. Click **Download recording**, choose a location, and save the `.webm` file. Wait for **Downloaded**. Check the file exists and has a nonzero size, then open it in Chrome or a player supporting WebM/Opus. Verify the speech matches the captured lecture, including its final words. The elapsed time in the extension records the session length; a player may show an unknown duration because MediaRecorder does not always write seekable WebM duration metadata.
-11. Click **Record another lecture** to clear the saved session and return to Start. Starting another session still requires clicking **Start Lecture Capture**. Unsaved sessions require an explicit discard confirmation.
+**Independently developed by [Umair Azmat](https://github.com/umairazmat). This is not an official iSkills product and is not affiliated with, endorsed by, or sponsored by iSkills.**
 
-After code changes, return to `chrome://extensions` and click the extension's reload button. Download any audio first: reloading destroys the in-memory recording.
+## Why this project exists
 
-## What version 1 does
+Students often need to revisit an explanation without recording their microphone or keeping a browser popup open for an entire lecture. This extension provides a focused Start → Stop → Preview → Download flow. An offscreen document owns the audio session, so the student can close the popup and continue learning.
 
-- Captures only the active tab's audio following a Start click; never uses a microphone or records video.
-- Keeps audio playing by routing the captured stream through an `AudioContext`.
-- Records WebM/Opus with `MediaRecorder`, requesting 128 kbps (Chrome may choose a different actual bitrate).
-- Continues when the popup closes or another browser tab is selected; the original source tab remains the source.
-- Shows recording state, elapsed time, completed duration, actual file size, and a local audio preview.
-- Downloads only when requested, with a Save As dialog, completion tracking, and retry after cancellation/interruption.
-- Finalizes available audio if Chrome ends the capture or the source tab closes.
-- Stops at approximately 128 MB or 3 hours to bound in-memory resource use. Final chunks can put the file slightly above the byte threshold. The popup explains when a safety limit is reached.
+Version 1 focuses on local audio capture. Transcription, translation, subtitles, and AI notes are planned; they are **not integrated features**.
 
-## Privacy and limits
+## Current features
 
-The recording stays in memory in an offscreen extension document until downloaded or discarded. No audio is uploaded, and the extension's content security policy blocks network connections. There are no host permissions, content scripts, analytics, AI requests, or API keys.
+- Start capturing the selected tab's audio only after clicking **Start Lecture Capture**.
+- Continue hearing the lecture through an `AudioContext` playback route.
+- Keep recording when the popup closes or another tab is selected; the original tab remains the source.
+- See a green recording indicator, elapsed time, lecture source, and **REC** toolbar badge.
+- Stop recording and review the duration, actual file size, filename, and local audio preview.
+- Download WebM/Opus audio on request, with completion tracking and retry after cancellation/interruption.
+- Confirm before discarding an undownloaded recording.
+- Receive visible errors and warnings, including capture termination and memory/duration limits.
 
-**Download before closing Chrome, disabling/reloading/updating the extension, or restarting your computer.** Version 1 has no crash recovery or persistent recording library. Chrome or OS memory pressure can also interrupt a session. Paused/silent source audio remains silent in the recording; the timer measures recording time rather than spoken time. Sleep may suspend capture. Stop and download before putting the computer to sleep.
+No microphone access, content scripts, all-sites permission, accounts, analytics, or automatic uploads are included.
 
-Only one session is supported at a time. Desktop Chrome is required; incognito is intentionally disabled. Internal Chrome pages, extension pages, and local file URLs are rejected. Protected/DRM media may fail or produce silence; there is no access-control bypass. Use only content you are authorized to record, and check playback before relying on a recording.
+## Screenshots
 
-The extension handles capture failures with visible messages. An entirely silent tab can still produce a valid nonempty audio file; version 1 does not analyze audio for speech or silence.
+These reviewed screenshots show the actual extension with a **local synthetic calibration page**, not a real lecture or personal browser session.
 
-## Files and architecture
+| Ready to capture | Recording | Completed recording |
+| --- | --- | --- |
+| <img src="docs/screenshots/capture-ready.png" alt="Popup ready to capture audio from a synthetic test tab" width="240"> | <img src="docs/screenshots/capture-recording.png" alt="Popup showing recording status and elapsed time" width="240"> | <img src="docs/screenshots/capture-complete.png" alt="Completed recording with duration, audio preview, and download control" width="240"> |
 
-| File | Purpose |
-| --- | --- |
-| `manifest.json` | MV3 configuration; Chrome 116 minimum; four API permissions |
-| `background.js` | Validates the active tab, obtains its capture token, coordinates the offscreen document, updates the toolbar badge, and handles downloads |
-| `offscreen.html`, `offscreen.js` | Owns the stream, playback routing, MediaRecorder, session state, and completed Blob URL |
-| `popup.html`, `popup.css`, `popup.js` | Accessible popup, Start/Stop, duration, preview, download, and discard confirmation |
-| `icons/icon-{16,32,48,128}.png` | Original local book icons |
-| `docs/AI-INTEGRATION.md` | Future provider boundary and consent/credential considerations; no AI implementation |
-| `tests/*.test.cjs` | Dependency-free lifecycle and permission tests with mocked browser/media APIs |
-| `tests/browser-smoke.cjs` | Optional real-Chrome test using an isolated profile and local calibration audio |
-| `package.json`, `.gitignore` | Development commands and exclusions; no npm install required |
+## Architecture
 
-The popup sends commands to the service worker. The service worker creates an offscreen document before requesting a short-lived tab capture token. The offscreen document consumes it with audio-only `getUserMedia`, plays the stream back, and records it. The offscreen document owns the session so popup closure and service-worker suspension do not reset it. Stop waits for the final `dataavailable` event before constructing the Blob. The service worker asks Chrome to download that Blob URL only after a Download click. Discard revokes the URL and closes the offscreen document.
-
-Chrome 116 introduced the service-worker-to-offscreen capture flow used here: [Chrome recording guidance](https://developer.chrome.com/docs/extensions/how-to/web-platform/screen-capture). Offscreen documents use runtime messages for extension API access: [Offscreen API](https://developer.chrome.com/docs/extensions/reference/api/offscreen).
-
-### Permissions
-
-| Permission | Why it is needed |
-| --- | --- |
-| `activeTab` | Access the selected lecture tab after invoking the extension, without all-sites access |
-| `tabCapture` | Obtain the explicitly requested tab audio stream |
-| `offscreen` | Keep recording and audio playback running after the popup closes |
-| `downloads` | Save the recording and report actual completion/interruption |
-
-## Development checks
-
-With Node.js installed:
-
-```sh
-npm run check
-npm test
+```mermaid
+flowchart LR
+    Popup[Popup controls] <-->|Commands and status| Worker[MV3 service worker]
+    Worker -->|Capture token| Offscreen[Offscreen audio document]
+    Tab[Selected tab audio] --> Offscreen
+    Offscreen --> Playback[Audible playback]
+    Offscreen --> Recording[MediaRecorder / local Blob]
+    Recording --> Preview[Local preview]
+    Worker -->|User requests download| File[Local WebM file]
 ```
 
-These tests exercise session transitions, duplicate starts/stops, final chunks, playback routing calls, denied capture, unsupported codecs, empty output, source termination, resource limits, discard protection, worker restarts, and download completion/cancellation. They mock browser APIs; they do not establish actual Chrome audio behavior.
+The service worker coordinates capture and downloads. The offscreen document owns the media stream, recorder, session state, and completed Blob URL. Closing the popup does not destroy the session; a restarted worker reads state from the offscreen document. Stop waits for the final audio chunk before preparing a download.
 
-For the optional integration test on macOS with a current Chrome supporting the DevTools Extensions domain:
+The original project layout is preserved:
+
+```text
+.
+├── manifest.json
+├── background.js
+├── offscreen.html / offscreen.js
+├── popup.html / popup.css / popup.js
+├── icons/
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── AI-INTEGRATION.md
+│   ├── ROADMAP.md
+│   ├── TESTING.md
+│   └── screenshots/
+├── tests/
+├── scripts/check-repository.cjs
+└── .github/
+```
+
+See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for the lifecycle, state model, permissions, and trust boundaries.
+
+## Technologies
+
+| Area | Technology |
+| --- | --- |
+| Extension | Chrome Manifest V3; desktop Chrome 116+ |
+| Interface | HTML, CSS, vanilla JavaScript; system fonts and local icons |
+| Capture | `chrome.tabCapture`, offscreen document, audio-only `getUserMedia` |
+| Audio | Web Audio `AudioContext`, `MediaRecorder`, WebM/Opus |
+| Export | Blob URLs and `chrome.downloads` |
+| Tests | Node.js built-in test runner and VM mocks; optional Chrome DevTools integration |
+| CI | GitHub Actions |
+
+There are no runtime or npm package dependencies. Node.js is needed for development checks, not for using the extension. There is no build step, server, or database.
+
+## Installation
+
+1. Open desktop **Google Chrome 116 or newer**.
+2. Clone this repository, or download and extract its source ZIP:
+
+   ```sh
+   git clone https://github.com/umairazmat/iskills-lecture-assistant.git
+   cd iskills-lecture-assistant
+   ```
+
+3. Visit **chrome://extensions**.
+4. Enable **Developer mode**.
+5. Click **Load unpacked**.
+6. Select the repository folder that contains `manifest.json` directly.
+7. Optionally pin **iSkills Lecture Assistant** from Chrome's extensions menu.
+
+No `npm install` or build command is required. This repository does not claim a Chrome Web Store listing.
+
+## Usage and first recording check
+
+1. Open a lecture or spoken test video that you are authorized to record. Log in normally if the platform requires it.
+2. Press Play and confirm the source audio is audible.
+3. Open the extension on that tab and click **Start Lecture Capture**. Opening the popup alone never starts capture.
+4. Confirm the green recording status, advancing timer, and continued audio playback. Close the popup, wait 10–20 seconds, and reopen it to check that the same session continues.
+5. Click **Stop Recording**. Confirm the duration, file size, and preview appear.
+6. Pause the source lecture while playing the preview to avoid overlapping sound. Listen to the beginning and end.
+7. Click **Download recording**, choose a location, and save the `.webm` file. Wait for **Downloaded**.
+8. Open the downloaded file in Chrome or a player supporting WebM/Opus. Verify that it contains the expected audio, including the final words.
+9. Use **Record another lecture** to clear the previous session. A new capture still requires clicking Start; undownloaded audio requires explicit discard confirmation.
+
+**Download before closing Chrome or reloading, disabling, or updating the extension. Unsaved audio lives in memory.** After code changes, reload the extension from `chrome://extensions` only after saving your recording.
+
+## Testing
+
+Use Node.js 22 or newer. The CI workflow checks Node.js 22 and 24.
+
+```sh
+npm run check        # JavaScript syntax
+npm test             # Mocked browser/media lifecycle tests
+npm run check:repo   # Tracked-file privacy and repository checks
+```
+
+The existing 16 lifecycle tests cover command coordination, denied capture, unsupported codecs, duplicate actions, final chunks, source termination, resource limits, worker restart recovery, discard protection, and download state handling. These tests mock browser APIs.
+
+The optional real-Chrome integration test is:
 
 ```sh
 npm run test:browser
 ```
 
-It launches a separate headless Chrome profile in the system temp directory, loads this unpacked extension, invokes its real action, and captures a local nonmusical calibration tone. It closes/reopens the popup, stops recording, plays the preview, downloads the WebM into the temporary profile, and decodes its bytes to verify non-silent audio. DevTools approves downloads to the temporary test folder so this automated check does not test the native Save As dialog. The test does not bypass tabCapture's user invocation requirement. Screenshots and a successful run report are written to ignored `test-results/`. Set `CHROME_BINARY` to override the browser executable. The isolated temp profile is left available for inspection.
+It uses a new temporary browser profile, loads the actual unpacked extension, invokes its action, records a local nonmusical calibration tone, closes/reopens the popup, stops capture, plays the preview, downloads the WebM, and decodes it to check for non-silent audio. It requires a current Chrome supporting the DevTools Extensions domain. The executable defaults to Chrome's standard macOS installation; set `CHROME_BINARY` for a different installation. Chrome 116 support cannot be inferred from this newer DevTools test.
 
-Real lecture playback, speaker audibility, permissions UI, and platform-specific behavior still need the manual checks above. See `docs/TESTING.md` for the recorded validation results.
+The browser test writes local `test-results/` files and leaves its temporary profile for inspection. Review or preserve previous generated results before rerunning it. Its download override does not exercise the native Save As dialog. Physical speaker audibility, long sessions, and platform-specific behavior still require manual checks.
 
-## Next development step
+GitHub Actions runs syntax, mocked tests, and repository checks. It does not run the optional browser test or upload generated recordings/test artifacts. See the [original validation record](docs/TESTING.md) and [portfolio validation](docs/PORTFOLIO-VALIDATION.md) for what actually ran.
 
-Validate spoken Urdu/English lectures manually on iSkills and another learning platform, including a longer session. Then add a single explicit, consent-based transcription provider. Preserve original transcript timestamps and language before implementing English/Urdu translation, explanations, subtitles, and structured notes. See `docs/AI-INTEGRATION.md`.
+## Privacy and permissions
+
+The extension has no network processing path. Recordings and source metadata remain in the offscreen document's memory until discarded or downloaded. Its CSP blocks network connections with `connect-src 'none'`. There are no embedded API keys, remote scripts, analytics, or automatic AI requests.
+
+| Permission | Reason |
+| --- | --- |
+| `activeTab` | Access the tab after the student invokes the extension |
+| `tabCapture` | Obtain explicitly requested tab audio |
+| `offscreen` | Keep recording and playback independent of popup lifetime |
+| `downloads` | Save recordings and track completion/interruption |
+
+Private recordings, notes, transcripts, models, `.env` files, credentials, temporary files, and unreviewed test outputs must stay local. `.gitignore` excludes these categories, including `lecture-output/` and `test-results/`. `npm run check:repo` checks the Git index for prohibited paths and recognizable secret/path patterns; manual review is still necessary. Ignore rules do not untrack files that were already committed.
+
+See [SECURITY.md](SECURITY.md) for reporting vulnerabilities privately.
+
+## Limitations
+
+- One recording session at a time; no persistent library, crash recovery, pause/resume, or background autosave.
+- Approximately **128 MB or three hours** per recording. The final chunk can slightly exceed the byte threshold.
+- Closing Chrome, extension reload/update, process termination, memory pressure, or OS sleep can interrupt capture or lose unsaved audio.
+- Paused or silent source audio remains silent; the extension does not detect speech or silence.
+- WebM duration metadata may be missing, so a player can show an unknown duration even when audio plays. The popup shows measured session duration.
+- Internal Chrome pages, extension pages, and local file URLs are rejected. Incognito is disabled.
+- Protected media can fail or record silence. No DRM, login, or platform restrictions are bypassed.
+- Real iSkills/platform compatibility and minimum-version support need further manual validation. A successful calibration test is not a compatibility guarantee.
+- No integrated transcription, translations, subtitle generation, or AI lecture notes.
+
+## Roadmap
+
+Next priorities are longer-session/platform testing and recording reliability. Future options include local recovery/persistence, explicitly consented transcription, mixed Urdu/English transcripts, English/Urdu translation, subtitles, and structured notes. They are proposals, not shipped functionality.
+
+See [ROADMAP.md](docs/ROADMAP.md) and the preserved [AI-INTEGRATION.md](docs/AI-INTEGRATION.md). No model, Whisper runtime, AI provider, or backend is bundled with this extension.
+
+## Contributing
+
+Keep `main` stable and use `feature/*`, `fix/*`, or `docs/*` branches for actual work. Use Conventional Commits and semantic versioning. See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), and the issue/PR templates.
+
+## License and author
+
+Original code and documentation are licensed under the [MIT License](LICENSE). Copyright (c) 2026 **Umair Azmat**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the asset review and trademark boundaries. The code license does not grant rights to third-party lecture recordings or course material.
+
+Created and maintained by **[Umair Azmat](https://github.com/umairazmat)** · [Repository](https://github.com/umairazmat/iskills-lecture-assistant).
