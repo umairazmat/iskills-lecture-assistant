@@ -18,7 +18,9 @@ Chrome's native popup can be height-constrained on small displays. For complete 
 
 ## Integrity and publication checks
 
-An integrity baseline was recorded before changes for all seven runtime files, the two existing documentation files, and all existing private lecture/test output files. The final review compares these hashes to confirm preservation. The repository guard checks the Git index and representative private-path exclusions before publication.
+Integrity comparison passed for all seven runtime files, the two preserved documentation files, and all 30 existing private lecture/test output files. The original app and private files were unchanged. Relative documentation and image links resolved.
+
+The final local syntax check and all 16 lifecycle tests passed. `npm run check:repo` passed against 37 indexed public files and verified 11 representative private-path exclusions. Separate temporary-index tests confirmed that it rejects a private output path, a synthetic personal path, and a dummy credential without printing the matched value. These tests did not stage real private data or modify the actual Git index.
 
 GitHub Actions runs syntax checks, the lifecycle tests, and the repository guard on Node.js 22 and 24. See the [live workflow](https://github.com/umairazmat/iskills-lecture-assistant/actions/workflows/ci.yml) for remote execution status; local results do not imply a remote CI pass.
 

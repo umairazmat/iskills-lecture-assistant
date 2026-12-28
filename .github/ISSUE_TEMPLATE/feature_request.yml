@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a focused improvement to the student experience.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Student problem
+      description: What is difficult in the current workflow?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe a concrete flow and what successful behavior would look like.
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Permissions and data handling
+      description: Would this need a new permission, persistent storage, model download, credential, or upload? Describe explicit consent where relevant.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

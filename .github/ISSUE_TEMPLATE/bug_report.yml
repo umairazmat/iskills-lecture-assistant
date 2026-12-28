@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a reproducible problem with lecture audio capture.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic or shareable test content. Do not include recordings, private transcripts, lecture notes, login details, credentials, personal file paths, or unrelated tabs. Report security vulnerabilities using SECURITY.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the problem and the expected result.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal sequence using a public or synthetic test page.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "Extension version, Chrome version, operating system"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted error or screenshot
+      description: Review screenshots and logs before sharing. Remove names, local paths, tokens, private tabs, and lecture content.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy review
+      options:
+        - label: I reviewed this report and any attachments for private lecture data and credentials.
+          required: true
